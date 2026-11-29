@@ -110,18 +110,21 @@ export default function LoginDialog({
 
       if (res.ok) {
         toast.success("Code resent");
+        setTimeLeft(60);
       } else {
         const payload = await res.json().catch(() => null);
 
         if (res.status === 429) {
           toast.error("Too many requests. Please try again later.");
+          setTimeLeft(60);
         } else {
           toast.error(payload?.error ?? "Failed to send code");
         }
       }
+    } catch {
+      toast.error("Network error. Please check your connection and try again.");
     } finally {
       setIsSending(false);
-      setTimeLeft(60);
     }
   }
 
@@ -134,6 +137,10 @@ export default function LoginDialog({
 
     if (res?.ok) {
       setOpen(false);
+      setStep("email");
+      setTimeLeft(0);
+      emailForm.reset();
+      codeForm.reset();
       if (onSuccess) onSuccess();
       toast.success("You have successfully signed in!");
     } else toast.error("Invalid code");

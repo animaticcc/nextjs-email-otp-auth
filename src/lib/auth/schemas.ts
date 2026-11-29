@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-const email = z.email("Invalid email address").toLowerCase();
+const email = z
+  .string()
+  .trim()
+  .pipe(z.email("Invalid email address"))
+  .transform((value) => value.toLowerCase());
 const code = z.string().regex(/^\d{6}$/, "Enter the 6-digit code");
 
 export const authSchema = z.object({ email, code });

@@ -85,7 +85,7 @@ An open-source starter template for **Passwordless Email OTP Authentication** bu
 ### 1. Clone and Install Dependencies
 
 ```bash
-git clone https://github.com/<your-username>/nextjs-email-otp-auth.git
+git clone https://github.com/animaticcc/nextjs-email-otp-auth.git
 cd nextjs-email-otp-auth
 npm install
 ```

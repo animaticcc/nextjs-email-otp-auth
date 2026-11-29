@@ -30,6 +30,9 @@ let testAccountPromise: Promise<TestAccount> | null = null;
 let cachedSmtpTransporter: ReturnType<
   typeof nodemailer.createTransport
 > | null = null;
+let cachedEtherealTransporter: ReturnType<
+  typeof nodemailer.createTransport
+> | null = null;
 
 async function getMailTransport() {
   if (process.env.SMTP_HOST) {
@@ -61,18 +64,20 @@ async function getMailTransport() {
   }
   const testAccount = await testAccountPromise;
 
-  const transporter = nodemailer.createTransport({
-    host: "smtp.ethereal.email",
-    port: 587,
-    secure: false,
-    auth: {
-      user: testAccount.user,
-      pass: testAccount.pass,
-    },
-  });
+  if (!cachedEtherealTransporter) {
+    cachedEtherealTransporter = nodemailer.createTransport({
+      host: "smtp.ethereal.email",
+      port: 587,
+      secure: false,
+      auth: {
+        user: testAccount.user,
+        pass: testAccount.pass,
+      },
+    });
+  }
 
   return {
-    transporter,
+    transporter: cachedEtherealTransporter,
     fromAddress: testAccount.user,
     isDev: true,
   };
@@ -94,6 +99,7 @@ export async function sendCode({
     from: `${appName} <${fromAddress}>`,
     to,
     subject,
+    text: `Your sign-in verification code is: ${code}\n\nThis code is valid for 10 minutes. If you didn't request it, you can safely ignore this email.`,
     html: `
             <div style="text-align:center;max-width:420px;margin:40px auto;background:#1a1a1a;color:#fff;padding:24px;border-radius:12px;font-family:sans-serif">
                 <h2>Sign-in verification</h2>

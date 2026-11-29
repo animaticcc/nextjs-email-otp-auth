@@ -23,22 +23,20 @@ export const authOptions: AuthOptions = {
         const emailCode = await prisma.emailCode.findUnique({
           where: { email },
         });
-        if (
-          !emailCode ||
-          emailCode.attempts >= 5 ||
-          emailCode.expiresAt < new Date()
-        ) {
-          return null;
-        }
+        if (!emailCode) return null;
+
+        const updated = await prisma.emailCode.updateMany({
+          where: {
+            id: emailCode.id,
+            attempts: { lt: 5 },
+            expiresAt: { gt: new Date() },
+          },
+          data: { attempts: { increment: 1 } },
+        });
+        if (updated.count === 0) return null;
 
         const isValid = await bcrypt.compare(code, emailCode.code);
-        if (!isValid) {
-          await prisma.emailCode.update({
-            where: { email },
-            data: { attempts: { increment: 1 } },
-          });
-          return null;
-        }
+        if (!isValid) return null;
 
         const user = await prisma.user.upsert({
           where: { email },
@@ -47,7 +45,7 @@ export const authOptions: AuthOptions = {
           select: { id: true, email: true, role: true },
         });
 
-        await prisma.emailCode.delete({ where: { id: emailCode.id } });
+        await prisma.emailCode.deleteMany({ where: { id: emailCode.id } });
 
         return user;
       },
@@ -62,7 +60,7 @@ export const authOptions: AuthOptions = {
       }
       return token;
     },
-    async session({ session, token }) {
+    async session({ session }) {
       const email = session.user?.email;
       if (!email) return session;
 
@@ -74,9 +72,6 @@ export const authOptions: AuthOptions = {
       if (user) {
         session.user.id = user.id;
         session.user.role = user.role;
-      } else if (token.id) {
-        session.user.id = token.id;
-        session.user.role = token.role;
       }
       return session;
     },
